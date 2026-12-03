@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo List</title>
+<style>
+  body { margin: 0; min-height: 100vh; font-family: "Helvetica Neue", Arial, sans-serif;
+         background: linear-gradient(65deg, #A683E3 50%, #E4E9FD 50%); }
+  .box { max-width: 400px; margin: 40px auto; background: #fff; border-radius: 6px;
+         box-shadow: 5px 5px 15px -5px rgba(0,0,0,.3); overflow: hidden; }
+  h1 { margin: 0; padding: 14px; text-align: center; color: #fff; background: #A683E3; }
+  .item { display: flex; align-items: center; min-height: 64px; border-bottom: 1px solid #f1f1f1; }
+  .item input[type=checkbox] { margin: 20px; }
+  .item span { flex: 1; padding: 10px 0; font-size: 20px; font-weight: 300; color: #00204a; }
+  .item.done span { text-decoration: line-through; text-decoration-color: #A683E3; opacity: .6; }
+  .del { border: 0; background: none; color: #bbb; font-size: 22px; cursor: pointer; padding: 0 16px; }
+  form { display: flex; align-items: center; padding: 10px 10px 10px 20px; }
+  form input { flex: 1; border: 0; font-size: 20px; font-weight: 300; height: 50px; outline: none; }
+  form input:focus { box-shadow: inset 0 -3px 0 #A683E3; }
+  form button { width: 50px; height: 50px; border: 0; border-radius: 50%; background: #A683E3;
+                color: #fff; font-size: 30px; cursor: pointer; }
+  footer { text-align: center; margin-bottom: 30px; }
+  .badge { display: inline-block; padding: 5px 12px; border-radius: 12px; background: rgba(255,255,255,.9);
+           font-size: 13px; color: #00204a; }
+  .empty { padding: 20px; text-align: center; color: #999; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>My Todo List</h1>
+    <div id="list"></div>
+    <form id="form">
+      <input id="text" placeholder="New item" autocomplete="off">
+      <button>+</button>
+    </form>
+  </div>
+  <footer><span class="badge" id="badge">Loading instance...</span></footer>
+
+<script>
+  // Todos are stored in this browser (localStorage) so the servers stay stateless.
+  const KEY = "todos";
+  let todos = JSON.parse(localStorage.getItem(KEY) || "[]");
+  const save = () => localStorage.setItem(KEY, JSON.stringify(todos));
+
+  function render() {
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+    if (!todos.length) list.innerHTML = '<div class="empty">Nothing to do yet</div>';
+    todos.forEach((t, i) => {
+      const row = document.createElement("div");
+      row.className = "item" + (t.done ? " done" : "");
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = t.done;
+      cb.onchange = () => { t.done = cb.checked; save(); render(); };
+      const span = document.createElement("span");
+      span.textContent = t.text;                 // textContent = safe against XSS
+      const del = document.createElement("button");
+      del.className = "del"; del.textContent = "\u00d7";
+      del.onclick = () => { todos.splice(i, 1); save(); render(); };
+      row.append(cb, span, del);
+      list.append(row);
+    });
+  }
+
+  document.getElementById("form").onsubmit = (e) => {
+    e.preventDefault();
+    const input = document.getElementById("text");
+    const text = input.value.trim();
+    if (text) { todos.push({ text, done: false }); save(); render(); }
+    input.value = "";
+  };
+
+  fetch("/api/info").then(r => r.json()).then(i => {
+    document.getElementById("badge").textContent = "Served by " + i.id + " \u00b7 " + i.az;
+  }).catch(() => { document.getElementById("badge").textContent = "Instance unknown"; });
+
+  render();
+</script>
+</body>
+</html>

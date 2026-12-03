@@ -1,0 +1,13 @@
+[Unit]
+Description=Todo App
+After=network.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/opt/todo
+ExecStart=/usr/bin/node server.js
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
